@@ -745,8 +745,45 @@ input[type=number].fi:hover::-webkit-inner-spin-button{opacity:1}
 <script>
 /* ── helpers ──────────────────────────────── */
 const $ = id => document.getElementById(id);
-const gs = google.script.run;
-const RESET_TOKEN = <?!= JSON.stringify(resetToken || "") ?>;
+// const gs = google.script.run;
+
+
+const API = 'https://script.google.com/macros/s/AKfycbweL5GNHW6ztCYUjEyvfv49DfXmKH2WMJrIKk3e_dzRJbSK3nW-cmN8q9kghq8-mstb/exec';
+function shim(ok, fail) {
+  return new Proxy({}, { get(_, name) {
+    if (name === 'withSuccessHandler') return f => shim(f, fail);
+    if (name === 'withFailureHandler') return f => shim(ok, f);
+    return (...args) => {
+      let token = '';
+      try { token = JSON.parse(localStorage.getItem('wfhub_user')).token; } catch (e) {}
+      fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn: name, args, token }) })
+        .then(r => r.json())
+        .then(d => {
+          if (d.error === 'SESSION_EXPIRED') { localStorage.removeItem('wfhub_user'); location.reload(); }
+          if (d.error) throw new Error(d.error);
+          return d.ok;
+        })
+        .then(ok || (() => {}), fail || console.error);
+    };
+  } });
+}
+const gs = shim();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const RESET_TOKEN = new URLSearchParams(location.search).get('token') || "";
+// const RESET_TOKEN = <?!= JSON.stringify(resetToken || "") ?>;
 
 /* HTML-escape any dynamic/user-supplied text before it goes into innerHTML.
    Fixes a stored-XSS gap where names/emails/config labels could inject markup. */
@@ -1013,10 +1050,18 @@ function doResetPassword() {
   }).resetPasswordWithToken(RESET_CTX.token, p1);
 }
 
+// function logout() {
+//   localStorage.removeItem("wfhub_user");
+//   runGS(url => window.open(url, "_top")).getScriptUrl();
+// }
+
 function logout() {
-  localStorage.removeItem("wfhub_user");
-  runGS(url => window.open(url, "_top")).getScriptUrl();
+  gs.withSuccessHandler(done).withFailureHandler(done).apiLogout();
+  function done() { localStorage.removeItem("wfhub_user"); location.reload(); }
 }
+
+
+
 
 /* ── mobile sidebar ───────────────────────── */
 function toggleMobSidebar() {
@@ -3145,15 +3190,6 @@ function snapRing() {
   updateTimers();
   requestAnimationFrame(() => requestAnimationFrame(() => fill.style.transitionDuration = ""));
 }
-
-
-  const API = 'https://script.google.com/macros/s/AKfycbweL5GNHW6ztCYUjEyvfv49DfXmKH2WMJrIKk3e_dzRJbSK3nW-cmN8q9kghq8-mstb/exec';
-const call = async (fn, ...args) => {
-  const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn, args }) });
-  const data = await res.json();
-  if (data.error) throw new Error(data.error);
-  return data.ok;
-};
 
 </script>
 </body>
