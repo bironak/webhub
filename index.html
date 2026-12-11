@@ -3146,6 +3146,15 @@ function snapRing() {
   requestAnimationFrame(() => requestAnimationFrame(() => fill.style.transitionDuration = ""));
 }
 
+
+  const API = 'https://script.google.com/macros/s/AKfycbweL5GNHW6ztCYUjEyvfv49DfXmKH2WMJrIKk3e_dzRJbSK3nW-cmN8q9kghq8-mstb/exec';
+const call = async (fn, ...args) => {
+  const res = await fetch(API, { method: 'POST', credentials: 'omit', body: JSON.stringify({ fn, args }) });
+  const data = await res.json();
+  if (data.error) throw new Error(data.error);
+  return data.ok;
+};
+
 </script>
 </body>
 </html>
